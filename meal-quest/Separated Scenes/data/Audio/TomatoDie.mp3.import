@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://776hkfx5ag3o"
+path="res://.godot/imported/TomatoDie.mp3-81bb96ca5e5aaee544e6e71a84661f2d.mp3str"
+
+[deps]
+
+source_file="res://Separated Scenes/data/Audio/TomatoDie.mp3"
+dest_files=["res://.godot/imported/TomatoDie.mp3-81bb96ca5e5aaee544e6e71a84661f2d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

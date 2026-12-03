@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://xk6hy202tv1o"
+path="res://.godot/imported/Lose.mp3-25add77978e403b5fcfb1d62eeae980a.mp3str"
+
+[deps]
+
+source_file="res://Separated Scenes/data/Audio/Lose.mp3"
+dest_files=["res://.godot/imported/Lose.mp3-25add77978e403b5fcfb1d62eeae980a.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

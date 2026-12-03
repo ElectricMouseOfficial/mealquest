@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dkt3xxha6l06h"
+path="res://.godot/imported/Buff.mp3-76df7d4868d9726cc01c7824e688f2a6.mp3str"
+
+[deps]
+
+source_file="res://Separated Scenes/data/Audio/Buff.mp3"
+dest_files=["res://.godot/imported/Buff.mp3-76df7d4868d9726cc01c7824e688f2a6.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
