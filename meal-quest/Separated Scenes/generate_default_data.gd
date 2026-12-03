@@ -12,6 +12,7 @@ func _run():
 	var tomato_moves: Array[MoveData] = [
 		_move("roll", "Roll", "attack", {"text": "You roll your juicy body!"}),
 		_move("defend", "Defend", "defend", {"text": "Your fine stem hairs tense!"}),
+		_move("locular_lob", "Locular Lob", "attack", {"mult": 0.6, "cooldown": 2, "enemy_attack_down": 0.3}),
 	]
 	_member("tomato", "Tomato", "Hero", 30, 5, true, tomato_moves)
 
