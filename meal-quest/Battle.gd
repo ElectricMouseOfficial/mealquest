@@ -8,7 +8,7 @@ extends Control
 @export_multiline var double_attack_text := "Out of desperation it attacks again!"   # shown before the second slash ({enemy} = the enemy's name)
 
 @onready var team: TeamManager = $Team
-@onready var anim: BattleAnimations = $Animations
+@onready var anim = $Animations
 @onready var ui: BattleUI = $UI
 @onready var enemy_sprite: TextureRect = $Enemy
 @onready var puns: SpectatorPuns = get_node_or_null("Puns") as SpectatorPuns   # optional

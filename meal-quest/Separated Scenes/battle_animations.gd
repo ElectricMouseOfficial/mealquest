@@ -210,8 +210,24 @@ func play_fullscreen_vfx(frames: Array[Texture2D], frame_time: float = 0.06, fad
 # frames is optional: with frames it plays them, holds the last one, then fades.
 # With no frames it just fades.
 func play_party_death(node: TextureRect, frames: Array[Texture2D] = []):
-	var bar_box: Control = node.get_node(BAR_BOX)
+	var bar_box: Control = node.get_node_or_null(BAR_BOX)
 
+	# Look for a child Control node that has a play_death() method (your custom death script)
+	var custom_death: Control = null
+	for child: Node in node.get_children():
+		if child is Control and child.has_method("play_death"):
+			custom_death = child as Control
+			break
+
+	if custom_death != null:
+		custom_death.call("play_death")
+		if custom_death.has_signal("death_finished"):
+			await custom_death.death_finished
+		if bar_box != null:
+			bar_box.hide()
+		return
+
+	# Fallback for any party member without a custom death child script
 	if not frames.is_empty():
 		for f in frames:
 			node.texture = f
@@ -220,6 +236,8 @@ func play_party_death(node: TextureRect, frames: Array[Texture2D] = []):
 
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(node, "self_modulate:a", 0.0, death_fade_time)
-	tween.tween_property(bar_box, "modulate:a", 0.0, death_fade_time)
+	if bar_box != null:
+		tween.tween_property(bar_box, "modulate:a", 0.0, death_fade_time)
 	await tween.finished
-	bar_box.hide()
+	if bar_box != null:
+		bar_box.hide()
