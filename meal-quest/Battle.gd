@@ -559,6 +559,13 @@ func _party_wiped():
 	_ending = true
 	audio.play_lose()
 	ui.show_text("Your party was defeated...")
+	# Play every remaining party member's death animation (they all go down).
+	for k in party_nodes.size():
+		if team.is_alive(k):
+			var m = team.members[k]
+			audio.play_death(m.death_sfx)
+			await anim.play_party_death(party_nodes[k], m.death_frames)
+			ui.status_clear(party_nodes[k])
 	audio.play_jeer(true)
 	if puns:
 		await puns.play_defeat()   # all spectators cry
