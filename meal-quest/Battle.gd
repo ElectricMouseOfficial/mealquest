@@ -241,6 +241,7 @@ func _check_downs() -> bool:
 		if f.hp > 0 or f.defeated:
 			continue
 		f.defeated = true
+		audio.play_enemy_death(f.data)
 		ui.set_enemy_alive(f.index, false)
 		ui.status_clear(f.node)
 		ui.show_text("%s was defeated!" % f.name)
@@ -270,10 +271,12 @@ func _wave_cleared():
 
 func _win_battle():
 	_ending = true
+	audio.play_win()
 	audio.play_cheer(true)
 	if puns:
 		await puns.play_victory()   # all spectators cheer and jump
 	await get_tree().create_timer(.25).timeout
+	await audio.wait_for_end_sound()
 	get_tree().quit()
 
 
@@ -300,7 +303,8 @@ func _on_move_chosen(move_index: int):
 		await ui.say(move.text)
 	if _ending:
 		return
-
+	audio.play_move(move)
+	
 	var wave_over := false
 	match move.kind:
 		"attack":
@@ -497,7 +501,7 @@ func _foe_attack(foe: Foe):
 # One hit on one ally: animation, then block or damage. (The round ends in enemy_turn.)
 func _enemy_strike(foe: Foe, idx: int, dmg: int):
 	var target := team.members[idx]
-	audio.play_slice()
+	audio.play_enemy_attack(foe.data)
 	if foe.kind == "knife":
 		await anim.play_knife_attack(party_nodes[idx], foe.node)
 	else:
@@ -553,12 +557,14 @@ func _drain(foe: Foe, dealt: int):
 
 func _party_wiped():
 	_ending = true
+	audio.play_lose()
 	ui.show_text("Your party was defeated...")
 	audio.play_jeer(true)
 	if puns:
 		await puns.play_defeat()   # all spectators cry
 	if ui.textbox.visible:
 		await ui.textbox_closed
+	await audio.wait_for_end_sound()
 	get_tree().quit()
 
 

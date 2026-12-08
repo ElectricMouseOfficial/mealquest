@@ -26,3 +26,6 @@ extends Resource
 @export_range(0.0, 0.9, 0.05) var enemy_attack_down := 0.0   # attack: lowers the enemy's NEXT attack by this fraction (0.3 = 30% less)
 @export_group("Attack animation")
 @export_enum("default", "vfx_only") var attack_anim := "default"   # default = the character's usual attack animation; vfx_only = just play this move's Effect (VFX) frames
+@export var sfx: AudioStream                        # this move's own sound (Broil, Dinner Call, Taunt, ...)
+@export_range(-40.0, 6.0, 0.5, "suffix:dB") var sfx_volume_db := 0.0
+@export_range(0.0, 0.5, 0.01) var sfx_pitch_variation := 0.0

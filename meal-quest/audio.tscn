@@ -6,8 +6,11 @@
 [ext_resource type="AudioStream" uid="uid://cllwtwqy2ef58" path="res://Separated Scenes/data/Audio/Healing.mp3" id="4_8w7rj"]
 [ext_resource type="AudioStream" uid="uid://cedmvb8kg2j5q" path="res://Separated Scenes/data/Audio/FoodAttack.mp3" id="5_0svpk"]
 [ext_resource type="AudioStream" uid="uid://cjrkh1p58bq3x" path="res://Separated Scenes/data/Audio/SoupDie.mp3" id="6_5olcg"]
+[ext_resource type="AudioStream" uid="uid://b0usv121uichr" path="res://Separated Scenes/data/Audio/KnifeDie.mp3" id="7_cqcg1"]
 [ext_resource type="AudioStream" uid="uid://ca42ymsfai2iq" path="res://Separated Scenes/data/Audio/CheerA.mp3" id="7_pgqns"]
+[ext_resource type="AudioStream" uid="uid://b7sswi3snpxch" path="res://Separated Scenes/data/Audio/Victory.mp3" id="8_564a7"]
 [ext_resource type="AudioStream" uid="uid://xxooo0vd0mq0" path="res://Separated Scenes/data/Audio/JeerA.mp3" id="8_cqcg1"]
+[ext_resource type="AudioStream" uid="uid://xk6hy202tv1o" path="res://Separated Scenes/data/Audio/Lose.mp3" id="9_qf6oy"]
 
 [node name="Audio" type="Node" unique_id=1620446832]
 script = ExtResource("1_qc0l7")
@@ -19,6 +22,9 @@ heal_sfx = ExtResource("4_8w7rj")
 slice_sfx = ExtResource("3_p423y")
 hit_sfx = ExtResource("5_0svpk")
 death_sfx = ExtResource("6_5olcg")
+enemy_death_sfx = ExtResource("7_cqcg1")
+win_sfx = ExtResource("8_564a7")
+lose_sfx = ExtResource("9_qf6oy")
 cheer_sfx = ExtResource("7_pgqns")
 jeer_sfx = ExtResource("8_cqcg1")
 crowd_react_chance = 0.3

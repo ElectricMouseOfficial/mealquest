@@ -8,3 +8,4 @@ script = ExtResource("1_0j04o")
 name = "Broil"
 icon = ExtResource("1_ekcgp")
 text = "A scalding liquid burns the enemies! I wouldn't want to be them!"
+vfx_target = "enemy"
