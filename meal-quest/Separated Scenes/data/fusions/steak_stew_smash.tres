@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://lhno1hdya8ih" path="res://Separated Scenes/FusionData.gd" id="4_lp1a6"]
 [ext_resource type="Texture2D" uid="uid://cygixw8cgrn1v" path="res://Animation_VFX_Import/atk_up_animations/atk_up00.png" id="5_qo02d"]
 [ext_resource type="Texture2D" uid="uid://6ehmqqcqmpbc" path="res://Animation_VFX_Import/atk_up_animations/atk_up01.png" id="6_7npil"]
+[ext_resource type="AudioStream" uid="uid://dkt3xxha6l06h" path="res://Separated Scenes/data/Audio/Buff.mp3" id="6_oc2ir"]
 [ext_resource type="Texture2D" uid="uid://di1y84mc43bl1" path="res://Animation_VFX_Import/atk_up_animations/atk_up02.png" id="7_rv7mq"]
 [ext_resource type="Texture2D" uid="uid://dn4hgya2j6uml" path="res://Animation_VFX_Import/atk_up_animations/atk_up03.png" id="8_wt3bd"]
 [ext_resource type="Texture2D" uid="uid://cennk57pqoa1k" path="res://Animation_VFX_Import/atk_up_animations/atk_up04.png" id="9_2letc"]
@@ -93,3 +94,4 @@ vfx_frames = Array[Texture2D]([ExtResource("5_qo02d"), ExtResource("6_7npil"), E
 vfx_target = "screen"
 vfx_frame_time = 0.025
 vfx_scale = 0.4
+sfx = ExtResource("6_oc2ir")

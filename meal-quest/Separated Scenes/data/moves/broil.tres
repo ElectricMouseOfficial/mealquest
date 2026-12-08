@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cs3vmvvucvnlu" path="res://Separated Scenes/move_data.gd" id="1_0j04o"]
 [ext_resource type="Texture2D" uid="uid://oq41ng1btht5" path="res://UI_Move_Buttons/Soup_UI.png" id="1_ekcgp"]
+[ext_resource type="AudioStream" uid="uid://jm1xmkiga12c" path="res://Separated Scenes/data/Audio/Broil.mp3" id="3_un72c"]
 
 [resource]
 script = ExtResource("1_0j04o")
@@ -9,3 +10,4 @@ name = "Broil"
 icon = ExtResource("1_ekcgp")
 text = "A scalding liquid burns the enemies! I wouldn't want to be them!"
 vfx_target = "enemy"
+sfx = ExtResource("3_un72c")

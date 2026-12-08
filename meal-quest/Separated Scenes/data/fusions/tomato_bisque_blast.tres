@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://dl50ge4yfl7sl" path="res://Separated Scenes/data/party/tomato.tres" id="2_fbwx0"]
 [ext_resource type="Resource" uid="uid://bigdt071l75ft" path="res://Separated Scenes/data/party/soup.tres" id="3_66gyq"]
 [ext_resource type="Script" uid="uid://lhno1hdya8ih" path="res://Separated Scenes/FusionData.gd" id="4_knwqd"]
+[ext_resource type="Texture2D" uid="uid://g8ia4n0xqy0f" path="res://Animation_VFX_Import/Tomato Splat VFX Proto.png" id="6_66gyq"]
 
 [resource]
 script = ExtResource("4_knwqd")
@@ -16,4 +17,9 @@ mult = 1.5
 icon = ExtResource("1_fbwx0")
 text = "Tomato and Soup combine to make a fine acidic broth!"
 desc = "Do a small amount of damage and apply a stronger DOT effect to the enemy!"
+vfx_frames = Array[Texture2D]([ExtResource("6_66gyq")])
 vfx_target = "enemy"
+vfx_fade_time = 0.7
+vfx_frame_time = 0.7
+vfx_scale = 0.35
+vfx_offset = Vector2(-225, 0)

@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://oq41ng1btht5" path="res://UI_Move_Buttons/Soup_UI.png" id="1_5gv2t"]
 [ext_resource type="Script" uid="uid://cs3vmvvucvnlu" path="res://Separated Scenes/move_data.gd" id="1_ffkdy"]
 [ext_resource type="Texture2D" uid="uid://bdqf0y5lricl0" path="res://Animation_VFX_Import/vfx_sprites/vfx-atk_up_fire1.png" id="3_1oroy"]
+[ext_resource type="AudioStream" uid="uid://dkt3xxha6l06h" path="res://Separated Scenes/data/Audio/Buff.mp3" id="3_37n22"]
 [ext_resource type="Texture2D" uid="uid://cx11qpdwfm23o" path="res://Animation_VFX_Import/vfx_sprites/vfx-atk_up_fire2.png" id="4_37n22"]
 
 [resource]
@@ -17,3 +18,4 @@ vfx_target = "all_allies"
 vfx_frame_time = 0.2
 vfx_scale = 0.2
 vfx_behind = true
+sfx = ExtResource("3_37n22")
