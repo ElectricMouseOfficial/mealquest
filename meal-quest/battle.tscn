@@ -31,6 +31,7 @@
 [ext_resource type="Texture2D" uid="uid://cwcm40vqwk25y" path="res://Dmg_Up_1.png" id="21_nt5qs"]
 [ext_resource type="Texture2D" uid="uid://hhslhp4tddbv" path="res://Dmg_Down_Icon.png" id="24_uwl2g"]
 [ext_resource type="Texture2D" uid="uid://cdthd6lmyrfx7" path="res://Burning_Icon_v2.png" id="28_uefs0"]
+[ext_resource type="AudioStream" uid="uid://dtp12revahm34" path="res://Separated Scenes/data/Audio/Fridge_Fight_V1.mp3" id="32_6ke21"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lcdg"]
 bg_color = Color(1, 1, 1, 1)
@@ -702,7 +703,9 @@ dmg_up_icon = ExtResource("21_nt5qs")
 [node name="Puns" parent="." unique_id=1723135082 instance=ExtResource("16_slotg")]
 
 [node name="Audio" parent="." unique_id=1620446832 instance=ExtResource("20_aacmo")]
+music = ExtResource("32_6ke21")
 music_volume_db = -6.0
+music_loop_start = 0.0
 damage_volume_db = -6.0
 damage_pitch_variation = 0.0
 heal_volume_db = -6.0

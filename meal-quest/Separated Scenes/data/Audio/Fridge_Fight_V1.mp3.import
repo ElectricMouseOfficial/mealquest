@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dtp12revahm34"
+path="res://.godot/imported/Fridge_Fight_V1.mp3-87ca287ea144c882f118cbe64e7f0e4f.mp3str"
+
+[deps]
+
+source_file="res://Separated Scenes/data/Audio/Fridge_Fight_V1.mp3"
+dest_files=["res://.godot/imported/Fridge_Fight_V1.mp3-87ca287ea144c882f118cbe64e7f0e4f.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
