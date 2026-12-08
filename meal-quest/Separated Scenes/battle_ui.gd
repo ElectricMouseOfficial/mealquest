@@ -91,6 +91,16 @@ var _party_hp := {}   # hero index -> last HP sent to set_party_health
 @export var fusion_bar_text_outline_size := 3
 @export var fusion_bar_border_color := Color.BLACK
 @export var fusion_bar_border_width := 2
+@export_subgroup("Hover text - Fusion")
+@export_multiline var hover_ready_line := "{name}: Fusion READY"
+@export_multiline var hover_charging_line := "{name}: Fusion {charge}/{max} ({need} more damage)"
+@export_multiline var hover_partner_ko := "{name} (KO)"
+@export_multiline var hover_partner_ready := "{name} READY"
+@export_multiline var hover_partner_charging := "{name} {charge}/{max}"
+@export_multiline var hover_fusion_entry := "- {fusion}: {partners}"
+@export var hover_ko_text := "{name} is knocked out."
+@export var hover_corner_radius := 4      # rounded corners of the panel
+@export var hover_content_margin := 8     # padding inside the panel
 @export_group("Enemy Selector")
 @export var enemy_selector_frames: Array[Texture2D] = []   # blank = reuse the turn indicator art
 @export var enemy_selector_scale := 1.0
@@ -672,8 +682,8 @@ func _build_hover_info():
 	hover_panel.z_index = 10
 	var bg := StyleBoxFlat.new()
 	bg.bg_color = hover_bg_color
-	bg.set_content_margin_all(8)
-	bg.set_corner_radius_all(4)
+	bg.set_content_margin_all(hover_content_margin)
+	bg.set_corner_radius_all(hover_corner_radius)
 	hover_panel.add_theme_stylebox_override("panel", bg)
 
 	hover_label = Label.new()
@@ -733,25 +743,33 @@ func _refresh_hover():
 
 func _partner_status(j: int) -> String:
 	var m := team.members[j]
+	var data := {
+		"name": m.name,
+		"charge": team.fusion_charge[j],
+		"max": m.fusion_max,
+		"need": maxi(0, m.fusion_max - team.fusion_charge[j]),
+	}
 	if team.hp[j] <= 0:
-		return "%s (KO)" % m.name
+		return _hover_fmt(hover_partner_ko, data)
 	if team.fusion_full(j):
-		return "%s READY" % m.name
-	return "%s %d/%d" % [m.name, team.fusion_charge[j], m.fusion_max]
+		return _hover_fmt(hover_partner_ready, data)
+	return _hover_fmt(hover_partner_charging, data)
 
 func _fusion_info_text(i: int) -> String:
 	var m := team.members[i]
+	var data := {
+		"name": m.name,
+		"charge": team.fusion_charge[i],
+		"max": m.fusion_max,
+		"need": maxi(0, m.fusion_max - team.fusion_charge[i]),
+	}
 	if team.hp[i] <= 0:
-		return "%s is knocked out." % m.name
-
+		return _hover_fmt(hover_ko_text, data)
 	var lines := PackedStringArray()
-	var need := m.fusion_max - team.fusion_charge[i]
-	if need <= 0:
-		lines.append("%s: Fusion READY" % m.name)
+	if team.fusion_charge[i] >= m.fusion_max:
+		lines.append(_hover_fmt(hover_ready_line, data))
 	else:
-		lines.append("%s: Fusion %d/%d (%d more damage)" % [
-			m.name, team.fusion_charge[i], m.fusion_max, need])
-
+		lines.append(_hover_fmt(hover_charging_line, data))
 	# Every fusion this ally is part of, and how ready each partner is
 	for f in team.fusions:
 		if f == null or f.partners.size() < 2:
@@ -767,9 +785,16 @@ func _fusion_info_text(i: int) -> String:
 			var j := team.index_of(p) if p else -1
 			if j != -1:
 				parts.append(_partner_status(j))
-		lines.append("- %s: %s" % [f.name, ", ".join(parts)])
-
+		lines.append(_hover_fmt(hover_fusion_entry, {"fusion": f.name, "partners": ", ".join(parts)}))
 	return "\n".join(lines)
+
+# Fills {placeholders} like {name}, {charge}, {max}, {need} from `data`.
+# Same idea as the status hover's _status_fmt().
+func _hover_fmt(template: String, data: Dictionary) -> String:
+	var s := template
+	for k in data:
+		s = s.replace("{%s}" % k, str(data[k]))
+	return s
 
 
 #Status Effects script:
