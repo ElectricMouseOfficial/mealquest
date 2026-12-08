@@ -58,11 +58,18 @@ var _party_hp := {}   # hero index -> last HP sent to set_party_health
 
 @export_group("Textbox")
 @export var textbox_texture: Texture2D            # drag your custom textbox image here
-@export var textbox_patch_margin := Vector4i(16, 16, 16, 16)   # left, top, right, bottom (9-slice borders)
+@export_enum("nine_patch", "stretch") var textbox_art_mode := "nine_patch"   # nine_patch: borders stay crisp, the middle stretches. stretch: the whole image scales to the box.
+@export var textbox_art_region := Rect2i(166, 81, 1251, 768)   # the part of the image to use: x, y, width, height. Width 0 = the whole image.
+@export var textbox_art_scale := 0.25             # 1.0 = the image's own size, 0.25 = a quarter of it
+@export var textbox_patch_margin := Vector4i(81, 141, 67, 349)   # border thickness inside the crop, in image pixels: left, top, right, bottom
+@export var textbox_frame_outside := true         # the borders (snow, icicles) hang OUTSIDE the box, so the box is the art's middle
+@export var textbox_tile_edges := false           # repeat the borders instead of stretching them
+@export var textbox_pixel_art := false            # keep pixels sharp (no blur) for pixel art
 @export var textbox_text_color := Color.WHITE
-@export var textbox_font_size := 18
-@export var textbox_text_padding := Vector2(16, 12)            # label inset from the box edges
-
+@export var textbox_font_size := 18               # the biggest size; long text shrinks to fit the box
+@export var textbox_min_font_size := 10
+@export var textbox_text_padding := Vector2(20, 14)   # space between the edge of the writing area and the text
+@export var textbox_text_center := false          # center the text vertically
 @export_group("Fusion")
 @export var fusion_button_text := "Fusion!"
 @export var fusion_icon: Texture2D                      # drag your Fusion button art here
@@ -109,50 +116,101 @@ var _enemy_alive: Array[bool] = []
 var selected_enemy := 0
 var enemy_selector: Control
 var _selector_frame := 0
+var _textbox_inset := Vector4(16, 12, 16, 12)   # space kept free around the text: left, top, right, bottom
 
 func _apply_textbox_style():
 	if textbox == null:
 		return
 
 	var label: Label = textbox.get_node("Label")
-
-	# Text styling
 	label.add_theme_color_override("font_color", textbox_text_color)
 	label.add_theme_font_size_override("font_size", textbox_font_size)
-
-	if textbox_texture == null:
-		return   # nothing assigned, keep the original look
-
-	# Hide the old background so the custom art shows
-	if textbox is Panel or textbox is PanelContainer:
-		textbox.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	elif textbox is ColorRect:
-		textbox.color = Color(0, 0, 0, 0)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # long lines wrap instead of running off the box
+	label.clip_text = true
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if textbox_text_center else VERTICAL_ALIGNMENT_TOP
 
 	# Remove an earlier custom background if setup runs twice
 	var old := textbox.get_node_or_null("CustomBG")
 	if old:
-		old.queue_free()
+		old.free()
 
-	# Stretchable background (9-slice, so the corners don't distort)
-	var bg := NinePatchRect.new()
-	bg.name = "CustomBG"
-	bg.texture = textbox_texture
-	bg.patch_margin_left = textbox_patch_margin.x
-	bg.patch_margin_top = textbox_patch_margin.y
-	bg.patch_margin_right = textbox_patch_margin.z
-	bg.patch_margin_bottom = textbox_patch_margin.w
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	textbox.add_child(bg)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	textbox.move_child(bg, 0)   # behind the Label
+	var inset := Vector4(textbox_text_padding.x, textbox_text_padding.y,
+			textbox_text_padding.x, textbox_text_padding.y)
 
-	# Keep the text inside the art's borders
+	if textbox_texture != null:
+		textbox.self_modulate = Color(1, 1, 1, 0)   # hide the old background
+		var sc := maxf(textbox_art_scale, 0.01)
+		var region := Rect2(textbox_art_region)
+		var has_region := region.size.x > 0.0 and region.size.y > 0.0
+
+		var bg: Control
+		var nine: NinePatchRect = null
+		var ml := textbox_patch_margin.x
+		var mt := textbox_patch_margin.y
+		var mr := textbox_patch_margin.z
+		var mb := textbox_patch_margin.w
+
+		if textbox_art_mode == "stretch":
+			var tex: Texture2D = textbox_texture
+			if has_region:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = textbox_texture
+				atlas.region = region
+				tex = atlas
+			var t := TextureRect.new()
+			t.texture = tex
+			t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			t.stretch_mode = TextureRect.STRETCH_SCALE
+			bg = t
+		else:
+			nine = NinePatchRect.new()
+			nine.texture = textbox_texture
+			if has_region:
+				nine.region_rect = region
+			# Inside the box, borders can never be more than half of it
+			if not textbox_frame_outside and textbox.size.x > 0.0 and textbox.size.y > 0.0:
+				var limit_x := int(textbox.size.x / sc / 2.0) - 1
+				var limit_y := int(textbox.size.y / sc / 2.0) - 1
+				ml = mini(ml, limit_x)
+				mr = mini(mr, limit_x)
+				mt = mini(mt, limit_y)
+				mb = mini(mb, limit_y)
+			nine.patch_margin_left = ml
+			nine.patch_margin_top = mt
+			nine.patch_margin_right = mr
+			nine.patch_margin_bottom = mb
+			if textbox_tile_edges:
+				nine.axis_stretch_horizontal = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+				nine.axis_stretch_vertical = NinePatchRect.AXIS_STRETCH_MODE_TILE_FIT
+			bg = nine
+
+		bg.name = "CustomBG"
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if textbox_pixel_art:
+			bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		textbox.add_child(bg)
+		textbox.move_child(bg, 0)   # behind the Label
+
+		if nine == null:
+			bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		elif textbox_frame_outside:
+			# The art's middle is the box; snow and icicles hang outside it
+			nine.position = Vector2(-ml, -mt) * sc
+			nine.size = (textbox.size + Vector2(ml + mr, mt + mb) * sc) / sc
+			nine.scale = Vector2(sc, sc)
+		else:
+			# The whole art fits inside the box; keep the text inside the borders
+			nine.position = Vector2.ZERO
+			nine.size = textbox.size / sc
+			nine.scale = Vector2(sc, sc)
+			inset += Vector4(ml, mt, mr, mb) * sc
+
+	_textbox_inset = inset
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label.offset_left = textbox_text_padding.x
-	label.offset_right = -textbox_text_padding.x
-	label.offset_top = textbox_text_padding.y
-	label.offset_bottom = -textbox_text_padding.y
+	label.offset_left = inset.x
+	label.offset_top = inset.y
+	label.offset_right = -inset.z
+	label.offset_bottom = -inset.w
 
 func setup(team_ref: TeamManager, nodes: Array[TextureRect],
 		textbox_node: Control, actions_node: Control):
@@ -212,7 +270,24 @@ func show_text(text: String):
 	actions_panel.hide()
 	moves_menu.hide()
 	textbox.show()
-	textbox.get_node("Label").text = text
+	var label: Label = textbox.get_node("Label")
+	label.text = text
+	_fit_textbox_text(label, text)
+
+# Starts at the biggest font size and shrinks until the text fits inside the box
+func _fit_textbox_text(label: Label, text: String):
+	var avail := Vector2(
+		textbox.size.x - _textbox_inset.x - _textbox_inset.z,
+		textbox.size.y - _textbox_inset.y - _textbox_inset.w)
+	var font: Font = label.get_theme_font("font")
+	var px := textbox_font_size
+	if avail.x > 0.0 and avail.y > 0.0:
+		while px > textbox_min_font_size:
+			var need := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, avail.x, px)
+			if need.y <= avail.y:
+				break
+			px -= 1
+	label.add_theme_font_size_override("font_size", px)
 
 func say(text: String):
 	show_text(text)

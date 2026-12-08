@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://buw4bykd7t35n" path="res://Separated Scenes/battle_ui.gd" id="1_xlb7i"]
 [ext_resource type="Texture2D" uid="uid://cpwxosk4c8bfw" path="res://Damaged Knife PNG.png" id="2_lcxs2"]
 [ext_resource type="Texture2D" uid="uid://ckn535b0166ud" path="res://UI_Move_Buttons/Rainbow.png" id="3_lcxs2"]
+[ext_resource type="Texture2D" uid="uid://cpi157khhhaj3" path="res://UI_Move_Buttons/ColorTextBox.png" id="3_pxa6q"]
 [ext_resource type="Texture2D" uid="uid://8bdjiweixsly" path="res://Enemy Targeting Ring r1.png" id="4_l4t2d"]
 [ext_resource type="Texture2D" uid="uid://c2151nt2ga2xo" path="res://Enemy Targeting Ring r2.png" id="5_pxa6q"]
 [ext_resource type="Texture2D" uid="uid://d12t4vv54mlp5" path="res://Enemy Targeting Ring r3.png" id="6_i6kte"]
@@ -25,7 +26,13 @@ atk_down_desc = "This enemies next attack deals 30% less damage"
 dot_title = "Burned"
 dot_desc = "Takes 3 points of damage for 3 turns"
 menu_shift = Vector2(0, 30)
+textbox_texture = ExtResource("3_pxa6q")
+textbox_art_scale = 0.17
+textbox_patch_margin = Vector4i(81, 100, 67, 349)
+textbox_text_color = Color(0, 0, 0, 1)
 textbox_font_size = 24
+textbox_text_padding = Vector2(20, 20)
+textbox_text_center = true
 fusion_icon = ExtResource("3_lcxs2")
 enemy_selector_frames = Array[Texture2D]([ExtResource("4_l4t2d"), ExtResource("5_pxa6q"), ExtResource("6_i6kte")])
 enemy_selector_scale = 0.15
