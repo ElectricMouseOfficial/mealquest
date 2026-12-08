@@ -169,6 +169,7 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = -89.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ip7xm")
@@ -184,8 +185,8 @@ layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
 offset_top = -14.0
-offset_right = 1191.0
-offset_bottom = 20.0
+offset_right = 1280.0
+offset_bottom = -37.0
 grow_vertical = 2
 texture = ExtResource("3_j128n")
 expand_mode = 2
@@ -670,6 +671,8 @@ libraries/ = SubResource("AnimationLibrary_0npn6")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=9632254]
 anchor_mode = 0
+zoom = Vector2(1.005, 1.03)
+drag_horizontal_enabled = true
 
 [node name="Team" parent="." unique_id=1447434418 instance=ExtResource("7_lcjiy")]
 
@@ -680,10 +683,13 @@ knife_scale = 0.4
 [node name="UI" parent="." unique_id=872549265 instance=ExtResource("9_b1i6x")]
 visible = true
 layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0730001
+anchor_bottom = 0.95400006
 offset_left = 19.0
 offset_top = 4.0
-offset_right = 19.0
-offset_bottom = 4.0
+offset_right = 0.056884766
+offset_bottom = 0.11993408
 turn_indicator_frames = Array[Texture2D]([ExtResource("16_22sa7"), ExtResource("16_bx4lf"), ExtResource("17_22sa7")])
 turn_indicator_scale = 0.15
 turn_indicator_offset = Vector2(0, -100)
