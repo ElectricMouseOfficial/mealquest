@@ -169,8 +169,8 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="LightningBoltR1C1(1)" type="Sprite2D" parent="." unique_id=100090140]
-position = Vector2(556.0625, 324.24374)
-scale = Vector2(0.6414765, 0.64147645)
+position = Vector2(614.46875, 361.35022)
+scale = Vector2(0.66294354, 0.7165508)
 texture = ExtResource("7_5iu3d")
 
 [node name="TextureRect_Knife" type="TextureRect" parent="." unique_id=1549975455]

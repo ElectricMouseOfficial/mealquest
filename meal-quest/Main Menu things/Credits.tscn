@@ -97,18 +97,22 @@ scale_min = 0.29999998
 scale_curve = SubResource("CurveTexture_01yim")
 color_ramp = SubResource("GradientTexture1D_wknyb")
 
-[node name="Credits" type="Node2D" unique_id=1968405622]
+[node name="Credits" type="Control" unique_id=1297732520]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1_nf7y4")
 
 [node name="Panel_Background" type="Panel" parent="." unique_id=452115238]
 z_index = -1
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_right = 1152.0
-offset_bottom = 648.0
+offset_top = -7.0
+offset_right = 1280.0
+offset_bottom = 910.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -117,10 +121,11 @@ theme_override_styles/panel = SubResource("StyleBoxTexture_kkpia")
 [node name="BackButton" type="Button" parent="." unique_id=1728192658]
 z_index = 5
 custom_minimum_size = Vector2(80, 80)
-offset_left = 70.0
-offset_top = 45.0
-offset_right = 150.0
-offset_bottom = 125.0
+layout_mode = 0
+offset_left = 128.02039
+offset_top = 81.0
+offset_right = 208.02039
+offset_bottom = 161.0
 theme_override_constants/outline_size = 0
 theme_override_constants/h_separation = 0
 theme_override_constants/icon_max_width = 60
@@ -135,13 +140,14 @@ icon_alignment = 1
 
 [node name="Label_Title" type="Label" parent="." unique_id=1713858374]
 z_index = 5
+layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = 479.0
-offset_top = 33.0
-offset_right = 664.0
-offset_bottom = 102.0
+offset_left = 537.0204
+offset_top = 69.0
+offset_right = 722.0204
+offset_bottom = 138.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.34509805, 0.7254902, 0, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -153,15 +159,16 @@ vertical_alignment = 1
 
 [node name="Label_Names" type="Label" parent="." unique_id=911717521]
 z_index = 5
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 264.0
-offset_top = 183.0
-offset_right = 918.0
-offset_bottom = 450.0
+offset_left = 322.0204
+offset_top = 219.0
+offset_right = 976.0204
+offset_bottom = 486.0
 grow_horizontal = 2
 grow_vertical = 2
 size_flags_horizontal = 4
@@ -173,13 +180,13 @@ label_settings = SubResource("LabelSettings_upiai")
 vertical_alignment = 1
 
 [node name="SparkleBorder" type="Sprite2D" parent="." unique_id=123681593]
-position = Vector2(589, 320)
+position = Vector2(647.0204, 356)
 scale = Vector2(1.6162714, 1.086714)
 texture = ExtResource("5_a0pe8")
 
 [node name="TopSparkles" type="GPUParticles2D" parent="." unique_id=945964351]
 material = SubResource("CanvasItemMaterial_j8cl5")
-position = Vector2(572, 303)
+position = Vector2(630.0204, 339)
 amount = 45
 texture = SubResource("GradientTexture2D_01yim")
 lifetime = 1.5
@@ -187,7 +194,7 @@ process_material = SubResource("ParticleProcessMaterial_kkpia")
 
 [node name="BottomSparkles" type="GPUParticles2D" parent="." unique_id=1453925997]
 material = SubResource("CanvasItemMaterial_j8cl5")
-position = Vector2(572, 303)
+position = Vector2(630.0204, 339)
 amount = 45
 texture = SubResource("GradientTexture2D_01yim")
 lifetime = 1.5
@@ -195,7 +202,7 @@ process_material = SubResource("ParticleProcessMaterial_01yim")
 
 [node name="LeftSparkles" type="GPUParticles2D" parent="." unique_id=1596377231]
 material = SubResource("CanvasItemMaterial_j8cl5")
-position = Vector2(572, 303)
+position = Vector2(630.0204, 339)
 amount = 45
 texture = SubResource("GradientTexture2D_01yim")
 lifetime = 1.5
@@ -203,7 +210,7 @@ process_material = SubResource("ParticleProcessMaterial_kkpia")
 
 [node name="RightSparkles" type="GPUParticles2D" parent="." unique_id=1807279799]
 material = SubResource("CanvasItemMaterial_j8cl5")
-position = Vector2(572, 303)
+position = Vector2(630.0204, 339)
 amount = 45
 texture = SubResource("GradientTexture2D_01yim")
 lifetime = 1.5
