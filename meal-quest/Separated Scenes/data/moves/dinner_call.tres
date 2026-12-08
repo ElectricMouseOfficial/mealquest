@@ -16,3 +16,4 @@ vfx_frames = Array[Texture2D]([ExtResource("3_1oroy"), ExtResource("4_37n22"), E
 vfx_target = "all_allies"
 vfx_frame_time = 0.2
 vfx_scale = 0.2
+vfx_behind = true

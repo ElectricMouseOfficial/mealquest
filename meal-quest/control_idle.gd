@@ -1,4 +1,7 @@
 extends Control
+## Idle bob: a gentle up/down bob and squash on a sprite.
+## BattleAnimations calls pause_idle() / resume_idle() around animations that move the
+## sprite (the tomato roll, deaths), so this script doesn't fight them for its position.
 
 @export var bob_height: float = 3.5
 @export var bob_speed: float = 1.8 ## Slower default speed (radians/sec)
@@ -19,6 +22,7 @@ var _phase: float = 0.0
 var _speed_mult: float = 1.0
 var _size_mult: float = 1.0
 var _time: float = 0.0
+var _paused := false
 
 var _accent_timer: float = 0.0
 var _accent_active: float = 0.0
@@ -39,12 +43,27 @@ func _ready() -> void:
 	_size_mult = maxf(0.2, 1.0 + randf_range(-size_randomness, size_randomness))
 	_reset_accent_timer()
 
+# Stop bobbing and put the node back at rest, so another animation can move it freely.
+func pause_idle() -> void:
+	_paused = true
+	position = _base_pos
+	scale = _base_scale
+
+# Start bobbing again from wherever the node ended up.
+func resume_idle() -> void:
+	_base_pos = position
+	_base_scale = scale
+	_paused = false
+
 func _reset_accent_timer() -> void:
 	var low: float = minf(min_accent_interval, max_accent_interval)
 	var high: float = maxf(min_accent_interval, max_accent_interval)
 	_accent_timer = randf_range(maxf(0.2, low), maxf(0.3, high))
 
 func _process(delta: float) -> void:
+	if _paused:
+		return
+
 	_time += delta * bob_speed * _speed_mult
 	var wave := sin(_time + _phase)
 

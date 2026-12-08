@@ -44,6 +44,16 @@ func setup(anim_player: AnimationPlayer, enemy: TextureRect, overlay_parent: Con
 	overlay = overlay_parent
 
 
+# The idle-bob script on a sprite (on the node itself, or on a child), if it has one.
+func _idle_of(node: Node) -> Node:
+	if node.has_method("pause_idle"):
+		return node
+	for c in node.get_children():
+		if c.has_method("pause_idle"):
+			return c
+	return null
+
+
 # --- AnimationPlayer wrappers ------------------------------------------------
 func play_enemy_hit():
 	player.play("enemy_damaged")
@@ -67,6 +77,12 @@ func play_mini_shake():
 func play_tomato_attack(hero: TextureRect, on_impact: Callable):
 	if tomato_frames.is_empty():
 		push_warning("BattleAnimations: 'Tomato Frames' is empty, so the tomato slides without rolling. Assign the frames on the Animations node.")
+
+	# The idle bob rewrites the position every frame, which would drag the tomato back
+	# home mid-roll. Pause it for the attack.
+	var idle := _idle_of(hero)
+	if idle:
+		idle.call("pause_idle")
 
 	var bar_box: Control = hero.get_node(BAR_BOX)   # child of the hero, so hide it while moving
 	var start_pos := hero.global_position
@@ -116,6 +132,8 @@ func play_tomato_attack(hero: TextureRect, on_impact: Callable):
 
 	hero.z_index = 1
 	bar_box.show()
+	if idle:
+		idle.call("resume_idle")
 
 
 # --- Knife attack (enemy) ------------------------------------------------------
@@ -137,39 +155,77 @@ func play_knife_attack(target: Control):
 	enemy_sprite.self_modulate.a = 1.0
 
 
-# --- Move effects (heal, defend, attack up, ...) --------------------------------------
+# --- Move effects (heal, defend, attack up, shields, ...) ------------------------------
 # Plays an effect centered on every node in `targets`, all in sync.
+#   frames       the main effect (drawn in front of the sprite, or behind it if `behind`)
+#   back_frames  optional second effect, always drawn BEHIND the sprite, played in sync
+#                (for effects that circle the character: back half behind, front half in front)
+#   anchor       the point of the image (0 to 1) that gets centered on the character.
+#                (0.5, 0.5) = the middle of the image.
 # Does nothing if there are no frames or no targets.
-func play_vfx(targets: Array, frames: Array[Texture2D], frame_time: float = 0.06,
-		size_mult: float = 1.0, offset: Vector2 = Vector2.ZERO):
-	if frames.is_empty() or targets.is_empty():
+func play_vfx(targets: Array, frames: Array[Texture2D], step_time: float = 0.06,
+		size_mult: float = 1.0, offset: Vector2 = Vector2.ZERO, behind: bool = false,
+		back_frames: Array[Texture2D] = [], anchor: Vector2 = Vector2(0.5, 0.5)):
+	if (frames.is_empty() and back_frames.is_empty()) or targets.is_empty():
 		return
 
-	var layers: Array[TextureRect] = []
+	var front_layers: Array[TextureRect] = []
+	var back_layers: Array[TextureRect] = []
 	for t in targets:
-		var layer := TextureRect.new()
-		layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		layer.stretch_mode = TextureRect.STRETCH_SCALE
-		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		layer.z_index = 2
+		var layer := _make_vfx_layer()
 		overlay.add_child(layer)
-		layers.append(layer)
+		if behind and t.get_parent() == overlay:
+			# Same draw level as the sprite, placed just before it in the tree:
+			# drawn behind the sprite (and its health bar), but still above the background
+			layer.z_index = t.z_index
+			overlay.move_child(layer, t.get_index())
+		front_layers.append(layer)
 
-	for f in frames:
-		if f == null:
-			continue
-		for k in layers.size():
+		if not back_frames.is_empty():
+			var back := _make_vfx_layer()
+			overlay.add_child(back)
+			if t.get_parent() == overlay:
+				back.z_index = t.z_index
+				overlay.move_child(back, t.get_index())
+			back_layers.append(back)
+
+	var count := maxi(frames.size(), back_frames.size())
+	for n in count:
+		if back_layers.is_empty() and frames[n] == null:
+			continue   # single effect: an empty slot is skipped
+		for k in targets.size():
 			var center: Vector2 = targets[k].get_global_rect().get_center() + offset
-			layers[k].texture = f
-			layers[k].size = f.get_size() * size_mult
-			layers[k].global_position = center - layers[k].size / 2.0
-		await get_tree().create_timer(frame_time).timeout
+			_set_vfx_frame(front_layers[k], frames[n] if n < frames.size() else null, center, size_mult, anchor)
+			if not back_layers.is_empty():
+				_set_vfx_frame(back_layers[k], back_frames[n] if n < back_frames.size() else null, center, size_mult, anchor)
+		await get_tree().create_timer(step_time).timeout
 
-	for layer in layers:
+	for layer in front_layers:
+		layer.queue_free()
+	for layer in back_layers:
 		layer.queue_free()
 
+
+func _make_vfx_layer() -> TextureRect:
+	var layer := TextureRect.new()
+	layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	layer.stretch_mode = TextureRect.STRETCH_SCALE
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 2
+	return layer
+
+
+func _set_vfx_frame(layer: TextureRect, tex: Texture2D, center: Vector2, size_mult: float, anchor: Vector2):
+	if tex == null:
+		layer.hide()
+		return
+	layer.show()
+	layer.texture = tex
+	layer.size = tex.get_size() * size_mult
+	layer.global_position = center - layer.size * anchor
+
 # One full-screen layer, like a cutscene. Covers the whole battle scene.
-func play_fullscreen_vfx(frames: Array[Texture2D], frame_time: float = 0.06, fade_time: float = 0.15):
+func play_fullscreen_vfx(frames: Array[Texture2D], step_time: float = 0.06, fade_time: float = 0.15):
 	if frames.is_empty():
 		return
 
@@ -198,19 +254,24 @@ func play_fullscreen_vfx(frames: Array[Texture2D], frame_time: float = 0.06, fad
 		if f == null:
 			continue
 		layer.texture = f
-		await get_tree().create_timer(frame_time).timeout
+		await get_tree().create_timer(step_time).timeout
 
 	if fade_time > 0.0:
 		var fade_out := create_tween()
 		fade_out.tween_property(layer, "modulate:a", 0.0, fade_time)
 		await fade_out.finished
 	layer.queue_free()
-	
+
 # --- Party member death ----------------------------------------------------------
 # frames is optional: with frames it plays them, holds the last one, then fades.
 # With no frames it just fades.
 func play_party_death(node: TextureRect, frames: Array[Texture2D] = []):
 	var bar_box: Control = node.get_node_or_null(BAR_BOX)
+
+	# A fallen ally shouldn't keep bobbing while it plays its death
+	var idle := _idle_of(node)
+	if idle:
+		idle.call("pause_idle")
 
 	# Look for a child Control node that has a play_death() method (your custom death script)
 	var custom_death: Control = null

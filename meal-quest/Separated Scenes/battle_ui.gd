@@ -18,10 +18,12 @@ var _indicator_frame := 0
 @export var enemy_damaged_tex: Texture2D
 @export var bar_green := Color("#36b729")
 
-enum Expire { OWN_TURN = 1, HIT = 2, TURNS = 4, TURN_END = 8 }
+enum Expire { NONE = 0, OWN_TURN = 1, HIT = 2, TURNS = 4, TURN_END = 8 }
 @export_group("Status Effects")
 @export var defend_icon: Texture2D
 @export var taunt_icon: Texture2D
+@export var atk_down_icon: Texture2D       # enemy debuff: its next attack is weaker
+@export var dot_icon: Texture2D            # enemy debuff: damage over time
 @export var dmg_up_icon: Texture2D
 var _party_hp := {}   # hero index -> last HP sent to set_party_health
 @export_subgroup("Hover text")
@@ -31,6 +33,10 @@ var _party_hp := {}   # hero index -> last HP sent to set_party_health
 @export_multiline var taunt_desc := "The enemy must attack this ally on its next turn."
 @export var dmg_up_name := "Damage Up"
 @export_multiline var dmg_up_desc := "Deals extra damage."
+@export var atk_down_name := "Weakened"
+@export_multiline var atk_down_desc := "Its next attack deals {percent}% less damage."
+@export var dot_title := "{name}"
+@export_multiline var dot_desc := "Takes {damage} damage at the start of its turn, for {turns} more turn(s)."
 @export var status_hover_width := 220.0                 # box width in pixels (long text wraps)
 @export var status_hover_offset := Vector2(0, -6)       # nudge the box (+x right, +y down)
 @export var status_title_color := Color.GOLD
@@ -283,6 +289,7 @@ func show_turn_indicator(i: int):
 # --- Moves menu --------------------------------------------------------------------
 func _build_moves_menu():
 	moves_menu = VBoxContainer.new()
+	moves_menu.z_index = 5
 	moves_menu.add_theme_constant_override("separation", 4)
 	add_child(moves_menu)
 	moves_menu.set_anchors_and_offsets_preset(
@@ -559,8 +566,10 @@ func _process(_delta):
 
 	# Buff icons take priority over the ally info panel
 	var sid := _status_id_under_mouse(mouse)
-	if sid != _hover_status:
+	var dh := _hover_status_data.hash() if sid != &"" else 0
+	if sid != _hover_status or dh != _hover_status_hash:
 		_hover_status = sid
+		_hover_status_hash = dh
 		_refresh_status_hover()
 	if sid != &"":
 		if _hover_index != -1:
@@ -647,17 +656,23 @@ var status_name_label: Label
 var status_desc_label: Label
 var _hover_status: StringName = &""
 var _hover_status_rect := Rect2()
+var _hover_status_data := {}
+var _hover_status_hash := 0
 
 func _ready() -> void:
 	_status_icons = {
 		&"defend": defend_icon,
 		&"taunt": taunt_icon,
 		&"dmg_up": dmg_up_icon,
+		&"atk_down": atk_down_icon,
+		&"dot": dot_icon,
 	}
 	_status_info = {
 		&"defend": {"name": defend_name, "desc": defend_desc},
 		&"taunt": {"name": taunt_name, "desc": taunt_desc},
 		&"dmg_up": {"name": dmg_up_name, "desc": dmg_up_desc},
+		&"atk_down": {"name": atk_down_name, "desc": atk_down_desc},
+		&"dot": {"name": dot_title, "desc": dot_desc},
 	}
 	_build_status_hover()
 	
@@ -677,13 +692,14 @@ func status_register(unit: Control) -> void:
 func status_has(unit: Control, id: StringName) -> bool:
 	return _status_units.has(unit) and _status_units[unit]["active"].has(id)
 
-func status_add(unit: Control, id: StringName, expire: int = Expire.OWN_TURN, turns := 1) -> void:
+func status_add(unit: Control, id: StringName, expire: int = Expire.OWN_TURN, turns := 1, data: Dictionary = {}) -> void:
 	if not _status_units.has(unit) or not _status_icons.has(id):
 		return
 	var active: Dictionary = _status_units[unit]["active"]
 	if active.has(id):
 		active[id]["expire"] = expire
 		active[id]["remaining"] = turns
+		active[id]["data"] = data
 		_status_pulse(active[id]["icon"])
 		return
 	var icon := TextureRect.new()
@@ -694,7 +710,7 @@ func status_add(unit: Control, id: StringName, expire: int = Expire.OWN_TURN, tu
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon.pivot_offset = STATUS_ICON_SIZE / 2.0
 	_status_units[unit]["bar"].add_child(icon)
-	active[id] = { "icon": icon, "expire": expire, "remaining": turns }
+	active[id] = { "icon": icon, "expire": expire, "remaining": turns, "data": data }
 	icon.scale = Vector2.ZERO
 	create_tween().tween_property(icon, "scale", Vector2.ONE, 0.2) \
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -797,6 +813,7 @@ func _build_status_hover():
 
 # Returns the id of the buff icon under the mouse (or &"" for none) and remembers its rect.
 func _status_id_under_mouse(mouse: Vector2) -> StringName:
+	_hover_status_data = {}
 	for unit in _status_units:
 		var active: Dictionary = _status_units[unit]["active"]
 		var ids := active.keys()
@@ -806,6 +823,7 @@ func _status_id_under_mouse(mouse: Vector2) -> StringName:
 			if is_instance_valid(icon) and icon.is_visible_in_tree() \
 					and icon.get_global_rect().has_point(mouse):
 				_hover_status_rect = icon.get_global_rect()
+				_hover_status_data = active[id].get("data", {})
 				return id
 	return &""
 
@@ -814,8 +832,8 @@ func _refresh_status_hover():
 		status_panel.hide()
 		return
 	var info: Dictionary = _status_info[_hover_status]
-	status_name_label.text = info["name"]
-	status_desc_label.text = info["desc"]
+	status_name_label.text = _status_fmt(info["name"], _hover_status_data)
+	status_desc_label.text = _status_fmt(info["desc"], _hover_status_data)
 	status_panel.show()
 	status_panel.reset_size()
 
@@ -826,3 +844,10 @@ func _refresh_status_hover():
 		pos.y = r.end.y - status_hover_offset.y
 	pos.x = clampf(pos.x, 0.0, maxf(0.0, get_viewport_rect().size.x - status_panel.size.x))
 	status_panel.global_position = pos
+	# Fills {placeholders} like {damage} and {turns} from the icon's data.
+
+func _status_fmt(template: String, data: Dictionary) -> String:
+	var s := template
+	for k in data:
+		s = s.replace("{%s}" % k, str(data[k]))
+	return s

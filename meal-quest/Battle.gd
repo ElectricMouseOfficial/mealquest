@@ -40,6 +40,7 @@ func _ready():
 	for m in team.members:
 		party_nodes.append(get_node(m.scene_node) as TextureRect)
 		ui.status_register(get_node(m.scene_node) as TextureRect)
+		ui.status_register(enemy_sprite)
 	enemy_hp = enemy.health
 
 	anim.setup($AnimationPlayer, enemy_sprite, self)
@@ -189,8 +190,9 @@ func _do_attack(i: int, move: MoveData):
 
 func _apply_enemy_attack_down(amount: float):
 	enemy_attack_mult = minf(enemy_attack_mult, 1.0 - amount)   # the strongest weakening wins; they don't stack
+	ui.status_add(enemy_sprite, &"atk_down", ui.Expire.NONE, 1,
+		{"percent": int(round((1.0 - enemy_attack_mult) * 100.0))})
 	await ui.say("%s's next attack is weakened!" % enemy.name)
-	
 func _win_battle():
 	_ending = true
 	ui.show_text("%s was defeated!" % enemy.name)
@@ -203,7 +205,7 @@ func _win_battle():
 
 # Plays the move's effect. `user` is who used the move; `healed` is the ally a heal landed on.
 func _play_move_vfx(move: MoveData, user: int, healed: int = -1):
-	if move.vfx_frames.is_empty():
+	if move.vfx_frames.is_empty() and move.vfx_back_frames.is_empty():
 		return
 	if move.vfx_target == "screen":
 		await anim.play_fullscreen_vfx(move.vfx_frames, move.vfx_frame_time, move.vfx_fade_time)
@@ -233,7 +235,8 @@ func _play_move_vfx(move: MoveData, user: int, healed: int = -1):
 		_:
 			targets.append(party_nodes[user])
 
-	await anim.play_vfx(targets, move.vfx_frames, move.vfx_frame_time, move.vfx_scale, move.vfx_offset)
+	await anim.play_vfx(targets, move.vfx_frames, move.vfx_frame_time, move.vfx_scale,
+		move.vfx_offset, move.vfx_behind, move.vfx_back_frames, move.vfx_anchor)
 
 func _do_heal(healer: int, move: MoveData):
 	var target := team.heal_target(healer)
@@ -274,6 +277,7 @@ func enemy_turn():
 		await _enemy_strike(targets[n], dmg)
 
 	enemy_attack_mult = 1.0      # a Locular Lob weakening only lasts for this one attack
+	ui.status_remove(enemy_sprite, &"atk_down")
 	shield_fusion = null
 	team.end_round()
 	start_player_turn()
@@ -387,6 +391,11 @@ func _do_heal_buff(actor: int, fusion: FusionData):
 
 func _tick_enemy_dot():
 	enemy_dot_turns -= 1
+	if enemy_dot_turns > 0:
+		ui.status_add(enemy_sprite, &"dot", ui.Expire.NONE, enemy_dot_turns,
+			{"name": enemy_dot_name, "damage": enemy_dot_damage, "turns": enemy_dot_turns})
+	else:
+		ui.status_remove(enemy_sprite, &"dot")
 	enemy_hp = maxi(0, enemy_hp - enemy_dot_damage)
 	ui.set_enemy_health(enemy_hp, enemy.health)
 	ui.show_enemy_damage_number(enemy_dot_damage)
@@ -406,6 +415,8 @@ func _apply_enemy_dot(dmg: int, turns: int, dot_name: String) -> bool:
 	enemy_dot_damage = dmg
 	enemy_dot_turns = turns
 	enemy_dot_name = dot_name
+	ui.status_add(enemy_sprite, &"dot", ui.Expire.NONE, turns,
+		{"name": dot_name, "damage": dmg, "turns": turns})
 	return true
 
 func _try_apply_dot(fusion: FusionData):
