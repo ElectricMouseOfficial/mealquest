@@ -30,7 +30,7 @@
 [ext_resource type="Texture2D" uid="uid://b7weh0g3iq6g1" path="res://Taunt_Icon_1.png" id="20_j128n"]
 [ext_resource type="Texture2D" uid="uid://cwcm40vqwk25y" path="res://Dmg_Up_1.png" id="21_nt5qs"]
 [ext_resource type="Texture2D" uid="uid://hhslhp4tddbv" path="res://Dmg_Down_Icon.png" id="24_uwl2g"]
-[ext_resource type="Texture2D" uid="uid://y6q6xvbnjlan" path="res://Burning_Icon_v1.png" id="25_5kmqj"]
+[ext_resource type="Texture2D" uid="uid://cdthd6lmyrfx7" path="res://Burning_Icon_v2.png" id="28_uefs0"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lcdg"]
 bg_color = Color(1, 1, 1, 1)
@@ -696,7 +696,7 @@ turn_indicator_offset = Vector2(0, -100)
 defend_icon = ExtResource("19_s5g7e")
 taunt_icon = ExtResource("20_j128n")
 atk_down_icon = ExtResource("24_uwl2g")
-dot_icon = ExtResource("25_5kmqj")
+dot_icon = ExtResource("28_uefs0")
 dmg_up_icon = ExtResource("21_nt5qs")
 
 [node name="Puns" parent="." unique_id=1723135082 instance=ExtResource("16_slotg")]
