@@ -84,20 +84,31 @@ var _party_hp := {}   # hero index -> last HP sent to set_party_health
 @export var fusion_bar_text_outline_size := 3
 @export var fusion_bar_border_color := Color.BLACK
 @export var fusion_bar_border_width := 2
+@export_group("Enemy Selector")
+@export var enemy_selector_frames: Array[Texture2D] = []   # blank = reuse the turn indicator art
+@export var enemy_selector_scale := 1.0
+@export var enemy_selector_offset := Vector2(0, 10)        # nudge it (+x right, +y down)
+@export_range(-360.0, 360.0, 0.5, "suffix:deg") var enemy_selector_rotation := 0.0   # spins it around its center
+@export var enemy_selector_hide_if_single := false         # hide the arrow when only one enemy is left
 
 var team: TeamManager                 # read-only queries (cooldowns, damage preview)
 var party_nodes: Array[TextureRect] = []
-var enemy_node: TextureRect
 var textbox: Control
 var actions_panel: Control
 var moves_menu: VBoxContainer
 var turn_indicator: Control
 var normal_tex: Array[Texture2D] = []
-var enemy_normal_tex: Texture2D
 var fusion_bars: Array[ProgressBar] = []
 var hover_panel: PanelContainer
 var hover_label: Label
 var _hover_index := -1
+var enemy_nodes: Array[TextureRect] = []
+var enemy_normal_tex: Array[Texture2D] = []
+var enemy_dmg_tex: Array[Texture2D] = []
+var _enemy_alive: Array[bool] = []
+var selected_enemy := 0
+var enemy_selector: Control
+var _selector_frame := 0
 
 func _apply_textbox_style():
 	if textbox == null:
@@ -143,20 +154,18 @@ func _apply_textbox_style():
 	label.offset_top = textbox_text_padding.y
 	label.offset_bottom = -textbox_text_padding.y
 
-func setup(team_ref: TeamManager, nodes: Array[TextureRect], enemy_sprite: TextureRect,
-		enemy_res: Resource, textbox_node: Control, actions_node: Control):
+func setup(team_ref: TeamManager, nodes: Array[TextureRect],
+		textbox_node: Control, actions_node: Control):
 	team = team_ref
 	party_nodes = nodes
-	enemy_node = enemy_sprite
 	textbox = textbox_node
 	actions_panel = actions_node
 
-	enemy_node.texture = enemy_res.texture
-	enemy_normal_tex = enemy_res.texture
 	for node in party_nodes:
 		normal_tex.append(node.texture)
 
 	_build_turn_indicator()
+	_build_enemy_selector()
 	_build_moves_menu()
 	_build_fusion_bars()
 	_build_hover_info()
@@ -169,15 +178,37 @@ func setup(team_ref: TeamManager, nodes: Array[TextureRect], enemy_sprite: Textu
 
 
 # --- Textbox -----------------------------------------------------------------
-func _input(_event):
+func _input(event):
 	if textbox == null:
 		return
-	if (Input.is_action_just_pressed("ui_accept") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) and textbox.visible:
-		textbox.hide()
-		textbox_closed.emit()
+	if textbox.visible:
+		if event.is_action_pressed("ui_accept") \
+				or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+			textbox.hide()
+			textbox_closed.emit()
+		return
+	if moves_menu == null or not moves_menu.visible:
+		return
+
+	# Pick which enemy your attacks go to: press the mouse on it (sprite or health bar)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var mouse := get_global_mouse_position()
+		for k in enemy_nodes.size():
+			if not _enemy_alive[k]:
+				continue
+			var hit := enemy_nodes[k].get_global_rect()
+			var bar := enemy_nodes[k].get_node_or_null("VBoxContainerE") as Control
+			if bar:
+				hit = hit.merge(bar.get_global_rect())
+			if hit.has_point(mouse):
+				select_enemy(k)
+				get_viewport().set_input_as_handled()
+				break
 
 func show_text(text: String):
 	turn_indicator.hide()
+	if enemy_selector:
+		enemy_selector.hide()
 	actions_panel.hide()
 	moves_menu.hide()
 	textbox.show()
@@ -190,6 +221,7 @@ func say(text: String):
 
 # --- Health bars, colors and damaged sprites ---------------------------------
 func set_party_health(i: int, hp: int, max_hp: int):
+	_party_hp[i] = hp
 	var bar: ProgressBar = party_nodes[i].get_node("VBoxContainerH/ProgressBar")
 	_set_bar(bar, hp, max_hp)
 	var damaged := team.members[i].damaged_tex
@@ -198,13 +230,14 @@ func set_party_health(i: int, hp: int, max_hp: int):
 	else:
 		party_nodes[i].texture = normal_tex[i]
 
-func set_enemy_health(hp: int, max_hp: int):
-	var bar: ProgressBar = enemy_node.get_node("VBoxContainerE/ProgressBar")
+func set_enemy_health(i: int, hp: int, max_hp: int):
+	var bar: ProgressBar = enemy_nodes[i].get_node("VBoxContainerE/ProgressBar")
 	_set_bar(bar, hp, max_hp)
-	if enemy_damaged_tex and hp * 2 < max_hp:
-		enemy_node.texture = enemy_damaged_tex
+	var dmg_tex := enemy_dmg_tex[i]
+	if dmg_tex and hp * 2 < max_hp:
+		enemy_nodes[i].texture = dmg_tex
 	else:
-		enemy_node.texture = enemy_normal_tex
+		enemy_nodes[i].texture = enemy_normal_tex[i]
 
 func _set_bar(bar: ProgressBar, hp: int, max_hp: int):
 	bar.max_value = max_hp
@@ -227,18 +260,31 @@ func show_party_damage_number(i: int, amount: int):
 	var origin = party_nodes[i].get_node_or_null("DamageNumbersOrigin" + str(party_nodes[i].name))
 	if origin:
 		DamageNumbers.display_number(amount, origin.global_position)
-
-func show_enemy_damage_number(amount: int):
-	var origin = enemy_node.get_node_or_null("DamageNumbersOrigin" + str(enemy_node.name))
-	if origin:
-		DamageNumbers.display_number(amount, origin.global_position)
-
+		
 func show_heal_number(i: int, amount: int):
 	var origin = party_nodes[i].get_node_or_null("HealingNumbersOrigin" + str(party_nodes[i].name))
 	if origin:
 		HealingNumbers.display_number(amount, origin.global_position)
 
+func show_enemy_damage_number(i: int, amount: int):
+	var origin = _find_origin(enemy_nodes[i], "DamageNumbersOrigin")
+	if origin:
+		DamageNumbers.display_number(amount, origin.global_position)
 
+func show_enemy_heal_number(i: int, amount: int):
+	var origin = _find_origin(enemy_nodes[i], "HealingNumbersOrigin")
+	if origin == null:
+		origin = _find_origin(enemy_nodes[i], "DamageNumbersOrigin")
+	if origin:
+		HealingNumbers.display_number(amount, origin.global_position)
+
+# Finds the child whose name starts with `prefix`, so copies of the Enemy node
+# (Enemy2, Enemy3) work no matter what they are called.
+func _find_origin(node: Node, prefix: String) -> Node:
+	for c in node.get_children():
+		if String(c.name).begins_with(prefix):
+			return c
+	return null
 # --- Turn indicator --------------------------------------------------------------
 func _build_turn_indicator():
 	if turn_indicator_frames.size() > 0:
@@ -270,10 +316,13 @@ func _build_turn_indicator():
 	add_child(flip_timer)
 	
 func _flip_indicator():
-	if not (turn_indicator is TextureRect) or turn_indicator_frames.size() < 2:
-		return
-	_indicator_frame = (_indicator_frame + 1) % turn_indicator_frames.size()
-	turn_indicator.texture = turn_indicator_frames[_indicator_frame]
+	if turn_indicator is TextureRect and turn_indicator_frames.size() >= 2:
+		_indicator_frame = (_indicator_frame + 1) % turn_indicator_frames.size()
+		turn_indicator.texture = turn_indicator_frames[_indicator_frame]
+	var sel := _selector_frames()
+	if enemy_selector is TextureRect and sel.size() >= 2:
+		_selector_frame = (_selector_frame + 1) % sel.size()
+		enemy_selector.texture = sel[_selector_frame]
 
 func show_turn_indicator(i: int):
 	var node := party_nodes[i]
@@ -303,6 +352,9 @@ func _build_moves_menu():
 
 func hide_moves():
 	moves_menu.hide()
+	turn_indicator.hide()
+	if enemy_selector:
+		enemy_selector.hide()
 
 func describe_move(i: int, move: MoveData) -> String:
 	if move.desc != "":
@@ -426,6 +478,7 @@ func show_moves(i: int):
 		_add_fusion_button(row, i)
 
 	show_turn_indicator(i)
+	show_enemy_selector()
 	moves_menu.show()
 
 # --- Fusion bars and button ----------------------------------------------------------
@@ -851,3 +904,91 @@ func _status_fmt(template: String, data: Dictionary) -> String:
 	for k in data:
 		s = s.replace("{%s}" % k, str(data[k]))
 	return s
+
+#---Enemy Selector---------------------------------------------------------------
+# Called by the battle at the start of every wave
+func set_enemies(nodes: Array[TextureRect], datas: Array) -> void:
+	enemy_nodes = nodes
+	enemy_normal_tex.clear()
+	enemy_dmg_tex.clear()
+	_enemy_alive.clear()
+	for k in nodes.size():
+		var d: Resource = datas[k]
+		nodes[k].texture = d.texture
+		enemy_normal_tex.append(d.texture)
+		var dt: Texture2D = d.get("damaged_texture")
+		var kind = d.get("attack_kind")
+		if dt == null and (kind == null or kind == "knife"):
+			dt = enemy_damaged_tex   # the knife keeps using the shared damaged texture
+		enemy_dmg_tex.append(dt)
+		_enemy_alive.append(true)
+	selected_enemy = 0
+
+func set_enemy_alive(i: int, alive: bool) -> void:
+	if i < 0 or i >= _enemy_alive.size():
+		return
+	_enemy_alive[i] = alive
+	if not alive and selected_enemy == i:
+		for k in enemy_nodes.size():
+			if _enemy_alive[k]:
+				selected_enemy = k
+				break
+
+func select_enemy(i: int) -> void:
+	if i < 0 or i >= enemy_nodes.size() or not _enemy_alive[i]:
+		return
+	selected_enemy = i
+	if moves_menu.visible:
+		show_enemy_selector()
+
+func _selector_frames() -> Array[Texture2D]:
+	if enemy_selector_frames.is_empty():
+		return turn_indicator_frames
+	return enemy_selector_frames
+
+func _build_enemy_selector():
+	var frames := _selector_frames()
+	if frames.size() > 0:
+		var arrow := TextureRect.new()
+		arrow.texture = frames[0]
+		arrow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		arrow.stretch_mode = TextureRect.STRETCH_SCALE
+		var s := frames[0].get_size() * enemy_selector_scale
+		arrow.custom_minimum_size = s
+		arrow.size = s
+		enemy_selector = arrow
+	else:
+		var l := Label.new()   # placeholder until you assign a sprite
+		l.text = "▲"
+		l.add_theme_font_size_override("font_size", 32)
+		l.add_theme_color_override("font_color", Color.CRIMSON)
+		l.size = Vector2(32, 40)
+		enemy_selector = l
+	enemy_selector.pivot_offset = enemy_selector.size / 2.0
+	enemy_selector.rotation_degrees = enemy_selector_rotation
+	enemy_selector.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	enemy_selector.z_index = 0
+	enemy_selector.hide()
+	add_child(enemy_selector)
+
+func show_enemy_selector():
+	if enemy_selector == null or selected_enemy < 0 or selected_enemy >= enemy_nodes.size():
+		return
+	var living := 0
+	for a in _enemy_alive:
+		if a:
+			living += 1
+	if living == 0 or (enemy_selector_hide_if_single and living <= 1):
+		enemy_selector.hide()
+		return
+
+	var node := enemy_nodes[selected_enemy]
+	var sprite_rect := node.get_global_rect()
+	var bottom_y := sprite_rect.end.y
+	var bar := node.get_node_or_null("VBoxContainerE") as Control
+	if bar:
+		bottom_y = maxf(bottom_y, bar.get_global_rect().end.y)   # below the sprite or its health bar
+	enemy_selector.global_position = Vector2(
+		sprite_rect.get_center().x - enemy_selector.size.x / 2.0,
+		bottom_y) + enemy_selector_offset
+	enemy_selector.show()

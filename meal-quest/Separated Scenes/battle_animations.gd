@@ -22,6 +22,18 @@ extends Node
 @export var death_hold := 0.6          # seconds the last frame (the puddle) stays before fading
 @export var death_fade_time := 0.5
 
+# --- Enemy hit and death (replaces the enemy_damaged / enemy_died AnimationPlayer clips) ---
+@export_group("Enemy hit and death")
+@export var hit_flash_time := 0.7667          # same length as the old enemy_damaged clip
+@export var hit_flash_blinks := 3
+@export_range(0.0, 1.0) var hit_flash_low_alpha := 0.25
+@export var enemy_death_time := 1.0           # same length as the old enemy_died clip
+
+@export_group("Enemy lunge (enemies without the knife slash)")
+@export var lunge_time := 0.25
+@export var lunge_hold := 0.1
+@export var lunge_return_time := 0.25
+@export_range(0.0, 1.0) var lunge_distance := 0.75   # how far toward the target it dashes
 const BAR_BOX := "VBoxContainerH"   # health bar container under each party sprite
 
 var player: AnimationPlayer
@@ -55,13 +67,26 @@ func _idle_of(node: Node) -> Node:
 
 
 # --- AnimationPlayer wrappers ------------------------------------------------
-func play_enemy_hit():
-	player.play("enemy_damaged")
-	await player.animation_finished
+func play_enemy_hit(node: Control = null):
+	var target: Control = node if node != null else enemy_sprite
+	var t := _flash_enemy(target)
+	await t.finished
 
-func play_enemy_death():
-	player.play("enemy_died")
-	await player.animation_finished
+func _flash_enemy(node: Control) -> Tween:
+	var step := hit_flash_time / (maxi(1, hit_flash_blinks) * 2.0)
+	var t := create_tween()
+	for n in maxi(1, hit_flash_blinks):
+		t.tween_property(node, "modulate:a", hit_flash_low_alpha, 0.0)
+		t.tween_interval(step)
+		t.tween_property(node, "modulate:a", 1.0, 0.0)
+		t.tween_interval(step)
+	return t
+
+func play_enemy_death(node: Control = null):
+	var target: Control = node if node != null else enemy_sprite
+	var t := create_tween()
+	t.tween_property(target, "modulate:a", 0.0, enemy_death_time)
+	await t.finished
 
 func play_shake():
 	player.play("shake")
@@ -74,7 +99,7 @@ func play_mini_shake():
 
 # --- Tomato attack ---------------------------------------------------------------
 # on_impact is called the moment the tomato lands (apply damage there).
-func play_tomato_attack(hero: TextureRect, on_impact: Callable):
+func play_tomato_attack(hero: TextureRect, on_impact: Callable, target: Control = null):
 	if tomato_frames.is_empty():
 		push_warning("BattleAnimations: 'Tomato Frames' is empty, so the tomato slides without rolling. Assign the frames on the Animations node.")
 
@@ -90,7 +115,8 @@ func play_tomato_attack(hero: TextureRect, on_impact: Callable):
 	var roll := tomato_frames.slice(0, roll_count)
 	var splat := tomato_frames.slice(roll_count)
 
-	var enemy_rect := enemy_sprite.get_global_rect()
+	var foe_node: Control = target if target != null else enemy_sprite
+	var enemy_rect := foe_node.get_global_rect()
 	var target_center := Vector2(
 		enemy_rect.position.x + enemy_rect.size.x * impact_x_ratio,
 		enemy_rect.get_center().y)
@@ -115,14 +141,13 @@ func play_tomato_attack(hero: TextureRect, on_impact: Callable):
 
 	# Splat on impact
 	on_impact.call()
-	player.play("enemy_damaged")
+	var flash := _flash_enemy(foe_node)
 	for f in splat:
 		hero.texture = f
 		await get_tree().create_timer(frame_time).timeout
 	await get_tree().create_timer(splat_hold).timeout
-	if player.is_playing():
-		await player.animation_finished
-
+	if flash.is_running():
+		await flash.finished
 	# Return
 	hero.texture = original_texture
 	var back := create_tween()
@@ -137,11 +162,12 @@ func play_tomato_attack(hero: TextureRect, on_impact: Callable):
 
 
 # --- Knife attack (enemy) ------------------------------------------------------
-func play_knife_attack(target: Control):
+func play_knife_attack(target: Control, attacker: Control = null):
 	if knife_frames.is_empty():
 		return
 
-	enemy_sprite.self_modulate.a = 0.0   # hide the enemy sprite, keep its health bar
+	var src: Control = attacker if attacker != null else enemy_sprite
+	src.self_modulate.a = 0.0   # hide the enemy sprite, keep its health bar
 
 	var center := target.get_global_rect().get_center()
 	knife_vfx.show()
@@ -152,7 +178,34 @@ func play_knife_attack(target: Control):
 		await get_tree().create_timer(knife_frame_time).timeout
 	knife_vfx.hide()
 
-	enemy_sprite.self_modulate.a = 1.0
+	src.self_modulate.a = 1.0
+	
+	#---Ladle and Cheese Grater -------------------------------------------------
+func play_enemy_lunge(attacker: Control, target: Control):
+	var idle := _idle_of(attacker)
+	if idle:
+		idle.call("pause_idle")
+
+	var start := attacker.global_position
+	var goal := target.get_global_rect().get_center() - attacker.size / 2.0
+	var dest := start.lerp(goal, lunge_distance)
+	var old_z := attacker.z_index
+	attacker.z_index = 3
+
+	var go := create_tween()
+	go.tween_property(attacker, "global_position", dest, lunge_time) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await go.finished
+	await get_tree().create_timer(lunge_hold).timeout
+
+	var back := create_tween()
+	back.tween_property(attacker, "global_position", start, lunge_return_time) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await back.finished
+
+	attacker.z_index = old_z
+	if idle:
+		idle.call("resume_idle")
 
 
 # --- Move effects (heal, defend, attack up, shields, ...) ------------------------------

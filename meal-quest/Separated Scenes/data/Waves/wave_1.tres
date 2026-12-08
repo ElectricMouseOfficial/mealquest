@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WaveData" format=3 uid="uid://huu6wvcqpbou"]
+
+[ext_resource type="Resource" uid="uid://b0w0lr75d5yug" path="res://Separated Scenes/data/Enemies/ladle.tres" id="1_rapjb"]
+[ext_resource type="Script" uid="uid://cjt3rgbkf03pp" path="res://Separated Scenes/data/Waves/WaveData.gd" id="1_rlv0a"]
+[ext_resource type="Resource" uid="uid://c4q50p5070c61" path="res://Separated Scenes/data/Enemies/cheese_grater.tres" id="2_5uwxs"]
+
+[resource]
+script = ExtResource("1_rlv0a")
+title = "Wave 1!"
+intro_text = "A {enemy} blocks your path!"
+enemies = Array[Resource]([ExtResource("1_rapjb"), ExtResource("2_5uwxs")])
+metadata/_custom_type_script = "uid://cjt3rgbkf03pp"

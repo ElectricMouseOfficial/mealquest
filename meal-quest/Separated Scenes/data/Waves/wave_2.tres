@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WaveData" format=3 uid="uid://3l0abqswhmqf"]
+
+[ext_resource type="Script" uid="uid://cjt3rgbkf03pp" path="res://Separated Scenes/data/Waves/WaveData.gd" id="1_n3b2t"]
+[ext_resource type="Resource" uid="uid://bufjyg3lx8fk8" path="res://Separated Scenes/data/Enemies/Knife.tres" id="1_rrv65"]
+
+[resource]
+script = ExtResource("1_n3b2t")
+title = "MINI BOSS!"
+enemies = Array[Resource]([ExtResource("1_rrv65")])
+clear_text = ""
+metadata/_custom_type_script = "uid://cjt3rgbkf03pp"

@@ -1,10 +1,13 @@
 [gd_scene format=3 uid="uid://wao33jh2n31h"]
 
 [ext_resource type="Script" uid="uid://bg1d2h1uvwae4" path="res://Battle.gd" id="1_ip7xm"]
-[ext_resource type="Resource" uid="uid://bufjyg3lx8fk8" path="res://Knife.tres" id="2_6t8i5"]
+[ext_resource type="Script" uid="uid://cjt3rgbkf03pp" path="res://Separated Scenes/data/Waves/WaveData.gd" id="2_5kmqj"]
+[ext_resource type="Resource" uid="uid://bufjyg3lx8fk8" path="res://Separated Scenes/data/Enemies/Knife.tres" id="2_6t8i5"]
 [ext_resource type="Texture2D" uid="uid://cdisyg38pjhdl" path="res://Knife Proto.png" id="2_oxp8w"]
 [ext_resource type="Texture2D" uid="uid://bw81k3f7dj44e" path="res://Fridge Final.png" id="3_j128n"]
+[ext_resource type="Resource" uid="uid://huu6wvcqpbou" path="res://Separated Scenes/data/Waves/wave_1.tres" id="3_lfmjp"]
 [ext_resource type="Script" uid="uid://bv6fbscvgpl8d" path="res://spectators.gd" id="4_pihy1"]
+[ext_resource type="Resource" uid="uid://3l0abqswhmqf" path="res://Separated Scenes/data/Waves/wave_2.tres" id="4_uefs0"]
 [ext_resource type="Texture2D" uid="uid://24lx6lrkedc1" path="res://Background Group.png" id="5_slotg"]
 [ext_resource type="Texture2D" uid="uid://v5kvim6m84ir" path="res://Background Egg PNG.png" id="6_ix8ov"]
 [ext_resource type="Texture2D" uid="uid://bogg3cqh676oj" path="res://Background Carrot.png" id="7_bx4lf"]
@@ -167,8 +170,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_ip7xm")
+waves = Array[ExtResource("2_5kmqj")]([ExtResource("3_lfmjp"), ExtResource("4_uefs0")])
 enemy = ExtResource("2_6t8i5")
+extra_enemy_offset = Vector2(170, 0)
 double_attack_text = "Out of desperation it attacks again! I wouldn't want to be that food!"
+drain_text = "{enemy} scoops up {amount} HP!"
 double_attack_damage_ratio = 0.6
 
 [node name="Background" type="TextureRect" parent="." unique_id=803507479]
@@ -311,10 +317,10 @@ offset = Vector2(0, 362.625)
 
 [node name="Enemy" type="TextureRect" parent="." unique_id=131894994]
 layout_mode = 0
-offset_left = 746.0
-offset_top = 237.0
-offset_right = 1049.0
-offset_bottom = 496.0
+offset_left = 821.0
+offset_top = 240.0
+offset_right = 1124.0
+offset_bottom = 499.0
 texture = ExtResource("2_oxp8w")
 expand_mode = 1
 script = ExtResource("11_j128n")
@@ -357,6 +363,56 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="DamageNumbersOriginEnemy" type="Node2D" parent="Enemy" unique_id=2076936577]
+position = Vector2(158, 129)
+
+[node name="Enemy2" type="TextureRect" parent="." unique_id=239928245]
+layout_mode = 0
+offset_left = 606.0
+offset_top = 242.0
+offset_right = 909.0
+offset_bottom = 501.0
+texture = ExtResource("2_oxp8w")
+expand_mode = 1
+script = ExtResource("11_j128n")
+
+[node name="VBoxContainerE" type="VBoxContainer" parent="Enemy2" unique_id=1753975889]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -45.5
+offset_top = 123.5
+offset_right = 181.5
+offset_bottom = 139.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ProgressBar" type="ProgressBar" parent="Enemy2/VBoxContainerE" unique_id=1935068793]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_8lcdg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_knvjn")
+step = 1.0
+value = 100.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="Enemy2/VBoxContainerE/ProgressBar" unique_id=579587195]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -3.5
+offset_bottom = 3.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+text = "HP:45/50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DamageNumbersOriginEnemy" type="Node2D" parent="Enemy2" unique_id=654665718]
 position = Vector2(158, 129)
 
 [node name="Hero" type="TextureRect" parent="." unique_id=1605867009]
@@ -622,6 +678,10 @@ knife_scale = 0.4
 [node name="UI" parent="." unique_id=872549265 instance=ExtResource("9_b1i6x")]
 visible = true
 layout_mode = 1
+offset_left = 19.0
+offset_top = 4.0
+offset_right = 19.0
+offset_bottom = 4.0
 turn_indicator_frames = Array[Texture2D]([ExtResource("16_22sa7"), ExtResource("16_bx4lf"), ExtResource("17_22sa7")])
 turn_indicator_scale = 0.15
 turn_indicator_offset = Vector2(0, -100)

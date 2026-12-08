@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3 uid="uid://bufjyg3lx8fk8"]
+
+[ext_resource type="Script" uid="uid://eytbckc3s3ap" path="res://BaseEnemy.gd" id="1_l0umr"]
+[ext_resource type="Texture2D" uid="uid://cdisyg38pjhdl" path="res://Knife Proto.png" id="2_16ipl"]
+
+[resource]
+script = ExtResource("1_l0umr")
+name = "Knife"
+texture = ExtResource("2_16ipl")
+health = 75

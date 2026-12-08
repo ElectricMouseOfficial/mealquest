@@ -82,6 +82,9 @@ func begin_move(i: int, move_index: int):
 
 func set_guard(i: int):
 	guarding[i] = true
+	
+func consume_guard(i: int):
+	guarding[i] = false
 
 func set_taunt(i: int):
 	taunt_target = i

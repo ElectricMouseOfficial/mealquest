@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3 uid="uid://c4q50p5070c61"]
+
+[ext_resource type="Texture2D" uid="uid://b0jtq82syuoor" path="res://Damaged Cheese Grater PNG.png" id="1_1lubj"]
+[ext_resource type="Script" uid="uid://eytbckc3s3ap" path="res://BaseEnemy.gd" id="1_v7tmr"]
+[ext_resource type="Texture2D" uid="uid://r4c1wt4amln7" path="res://Cheese Grater PNG.png" id="3_lukrq"]
+
+[resource]
+script = ExtResource("1_v7tmr")
+name = "Cheese Grater"
+texture = ExtResource("3_lukrq")
+health = 16
+damage = 8
+attack_kind = "all"
+attack_text = "{enemy} shreds into everyone! THATS GOTTA HURT!!"
+damaged_texture = ExtResource("1_1lubj")
+display_size = Vector2(240, 240)
+drain_ratio = 0.0

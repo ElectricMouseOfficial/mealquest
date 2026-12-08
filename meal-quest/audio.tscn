@@ -21,3 +21,4 @@ hit_sfx = ExtResource("5_0svpk")
 death_sfx = ExtResource("6_5olcg")
 cheer_sfx = ExtResource("7_pgqns")
 jeer_sfx = ExtResource("8_cqcg1")
+crowd_react_chance = 0.3

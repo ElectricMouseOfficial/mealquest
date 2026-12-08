@@ -1,0 +1,17 @@
+[gd_resource type="Resource" format=3 uid="uid://b0w0lr75d5yug"]
+
+[ext_resource type="Texture2D" uid="uid://dlsetmrpu7vib" path="res://Damanged Ladle PNG.png" id="1_5x82l"]
+[ext_resource type="Script" uid="uid://eytbckc3s3ap" path="res://BaseEnemy.gd" id="1_nvymu"]
+[ext_resource type="Texture2D" uid="uid://donrvy5ltnv0c" path="res://Ladle PNG.png" id="3_6hekh"]
+
+[resource]
+script = ExtResource("1_nvymu")
+name = "Ladle"
+texture = ExtResource("3_6hekh")
+health = 25
+damage = 6
+attack_kind = "drain"
+attack_text = "{enemy} scoops at {target} and takes some PRECIOUS JUICES with it!"
+damaged_texture = ExtResource("1_5x82l")
+display_size = Vector2(240, 240)
+all_damage_ratio = 1.0
